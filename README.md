@@ -8,15 +8,18 @@ Sinh viên: Đỗ Duy Hồng Đức - DT060108. Môn: Thiết kế hệ thống 
 | Thư mục | Nội dung |
 |---|---|
 | `rtl/` | Mã nguồn lõi IP `rng_test_ip.v`, nguồn bit thử và wrapper cho board |
-| `tb/` | Ba testbench và bộ vector chuẩn |
+| `tb/` | Bốn testbench và bộ vector chuẩn |
 | `constraints/` | `arty.xdc` |
 | `scripts/` | Sinh ngưỡng, mô hình chuẩn, script Vivado và script công cụ mở |
 | `bitstream/` | `rng_test_top.bit` tạo bằng Yosys + nextpnr-xilinx + Project X-Ray, chưa thử trên board |
-| `docs/` | Báo cáo PDF và log đặt, đi dây |
+| `docs/` | Báo cáo PDF, video mô phỏng, log đặt và đi dây |
 | `report/` | Mã LaTeX của báo cáo |
 
 ## Kết quả
 Mô phỏng: 17/17 phép kiểm tra đạt, 4000/4000 khối khớp mô hình P-value. Sau đi dây (nextpnr-xilinx, ước tính): 495 LUT, 402 FF, 1 DSP, 121,85 MHz.
+
+## Video mô phỏng
+[`docs/demo_mo_phong.mp4`](docs/demo_mo_phong.mp4) (76 giây): thao tác công tắc, LED và báo động với 5 nguồn bit. Đây là kết quả mô phỏng RTL (`tb/tb_demo.v`), **không phải quay trên board**. Bitstream chưa được nạp thử.
 
 ## Chạy với Vivado (mở terminal tại thư mục này)
 ```
