@@ -1,0 +1,31 @@
+KB1: vi du SP 800-22 muc 2.4.8 (n=128)
+  [ OK ] v = (4, 9, 3, 0) nhu tai lieu NIST
+  [ OK ] ca 3 bai dat (P longest = 0,1806)
+KB2: khoi ngau nhien tot
+  S=508 V=510 v=(23,48,32,25) max_run=10, tre 33 chu ky
+  [ OK ] ca 3 bai dat
+  [ OK ] tong v_i = 128 doan
+  [ OK ] ra ket qua truoc khi khoi ngan nhat (128) ket thuc
+KB3: nguon lech P(1)=5/8
+  S=636 V=482
+  [ OK ] monobit truot
+KB4: nguon tuong quan P(lap)=5/8
+  S=551 V=366
+  [ OK ] runs truot
+KB5: tuan hoan 0011
+  S=512 V=512 v=(0,128,0,0)
+  [ OK ] chi longest run truot
+  [ OK ] S=512, V=512, v1=128
+KB6: xen ke 0101
+  [ OK ] monobit dat, runs va longest truot, V=1024
+KB7: ket muc 1 giua khoi
+  [ OK ] rep_fail dung bit lap thu 41
+  [ OK ] alarm bat khi chua het khoi
+  [ OK ] alarm_clr xoa duoc alarm
+KB8: bao dong sau 3 khoi truot lien tiep
+  [ OK ] 2 khoi truot: chua bao dong
+  [ OK ] khoi dat xoa bo dem lien tiep
+  [ OK ] 3 khoi truot lien tiep: bao dong
+KB9: bit_valid ngat quang va reset giua khoi
+  [ OK ] ket qua giong KB5, du lieu rac bi bo qua
+TONG KET: 17 dat, 0 loi -> PASS

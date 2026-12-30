@@ -1,0 +1,356 @@
+% !TEX program = xelatex
+% Bien dich bang XeLaTeX (Overleaf: Menu > Compiler > XeLaTeX)
+\documentclass[a4paper,12pt]{article}
+% ===== THÔNG TIN CẦN ĐIỀN =====
+\newcommand{\tensv}{Đỗ Duy Hồng Đức -- DT060108}
+\newcommand{\monhoc}{Thiết kế hệ thống nhúng}   % hoặc: Thực tập cơ sở 2
+\newcommand{\tendetai}{Bộ kiểm tra ngẫu nhiên online: monobit, runs, chuỗi lặp dài nhất}
+\newcommand{\ngaynop}{Ngày 30 tháng 12 năm 2026}
+% ==============================
+\usepackage{amsmath,amssymb}
+\usepackage{fontspec}
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmonofont{texgyrecursor}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic,Scale=0.9]
+\usepackage[margin=2.5cm,headheight=16pt]{geometry}
+\usepackage{graphicx,float,booktabs,array,tabularx,xcolor,listings,fancyhdr,caption,enumitem,indentfirst}
+\usepackage[hidelinks]{hyperref}
+\renewcommand{\contentsname}{Mục lục}\renewcommand{\figurename}{Hình}\renewcommand{\tablename}{Bảng}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\renewcommand{\thesection}{\Roman{section}}
+\setlength{\parskip}{4pt}\linespread{1.12}\setlength{\emergencystretch}{3em}
+\setlist{itemsep=2pt,topsep=3pt}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\arraystretch}{1.2}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\DeclareRobustCommand{\sv}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\canchen}[1]{\begin{center}\fcolorbox{red}{red!4}{\parbox{.9\linewidth}{\centering\vspace{8mm}\color{red!75!black}\textbf{[CẦN CHÈN]} #1\vspace{8mm}}}\end{center}}
+\newcommand{\dien}{\textcolor{red!75!black}{[điền]}}
+\lstset{basicstyle=\ttfamily\scriptsize,columns=fullflexible,keepspaces=true,breaklines=true,frame=single,rulecolor=\color{gray!50},numbers=left,numberstyle=\tiny\color{gray},language=Verilog,keywordstyle=\color{blue!60!black}\bfseries,commentstyle=\color{green!35!black},showstringspaces=false}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small Báo cáo \monhoc}\fancyhead[R]{\small Học viện Kỹ thuật Mật mã}
+\fancyfoot[R]{\small Trang \thepage}
+\renewcommand{\footrulewidth}{.4pt}
+\makeatletter\renewcommand*\l@section[2]{\addpenalty{-300}\vskip 5pt{\parindent0pt\bfseries\@dottedtocline{1}{0pt}{2.2em}{#1}{#2}}}\renewcommand*\l@subsection{\@dottedtocline{2}{2.2em}{2.8em}}\makeatother
+\begin{document}
+\begin{titlepage}\centering
+{\large HỌC VIỆN KỸ THUẬT MẬT MÃ\par}\vspace{9mm}
+{KHOA ĐIỆN TỬ VI MẠCH\par}\vspace{2mm}{\small BỘ MÔN ĐIỆN TỬ MÁY TÍNH\par}\vspace{5mm}
+\includegraphics[width=4.6cm]{img/logo.png}\par\vspace{22mm}
+\rule{\linewidth}{.6pt}\par\vspace{5mm}
+{\LARGE\bfseries Báo cáo \monhoc\par}\vspace{4mm}
+{\large\bfseries Đề tài: \tendetai\par}\vspace{4mm}
+\rule{\linewidth}{.6pt}\par\vspace{5mm}
+{\bfseries Môn học: \monhoc\par}\vspace{6mm}
+\begin{minipage}[t]{.5\linewidth}\raggedright\textit{Sinh viên thực hiện:}\\ \tensv\end{minipage}%
+\begin{minipage}[t]{.5\linewidth}\raggedleft\textit{Giảng viên hướng dẫn:}\\ ThS. Nguyễn Thanh Ngọc\end{minipage}
+\vfill \ngaynop\end{titlepage}
+\setcounter{page}{1}
+{\linespread{1}\setlength{\parskip}{1pt}\selectfont\tableofcontents}
+\newpage
+
+\section{Tổng quan đề tài}
+\subsection{Đặt vấn đề}
+Khóa, nonce và vector khởi tạo trong các hệ mật đều lấy từ bộ sinh số ngẫu nhiên. Nguồn ngẫu nhiên phần cứng có thể hỏng dần khi đang chạy: điện áp hay nhiệt độ thay đổi làm bit bị lệch, các bit cạnh nhau phụ thuộc nhau, hoặc ngõ ra kẹt hẳn ở một mức. Hệ thống phía sau vẫn nhận đủ bit nên không tự phát hiện được. Vì vậy cần một khối phần cứng nằm cạnh nguồn, kiểm tra liên tục và báo động khi chất lượng bit suy giảm.
+
+Đề tài thiết kế khối này dưới dạng một IP Verilog cho FPGA Artix-7, gồm ba bài kiểm tra: monobit, runs và chuỗi lặp dài nhất. ``Online'' nghĩa là IP nhận từng bit ngay khi bit được sinh ra, không lưu lại chuỗi và không làm dừng nguồn.
+
+\subsection{Mục tiêu}
+\begin{itemize}
+\item Hiện thực ba bài kiểm tra theo NIST SP 800-22 \cite{sp22}, nhận tối đa 1 bit mỗi chu kỳ clock.
+\item Ra quyết định đạt/trượt hoàn toàn bằng số nguyên, không cần tính P-value trên phần cứng.
+\item Báo động ngay khi nguồn bị kẹt, không chờ hết khối dữ liệu.
+\item Kiểm chứng RTL với mô hình chuẩn tính P-value bằng số thực.
+\item Có thiết kế thử trên board Arty A7-35T và đóng gói lõi theo IP-XACT.
+\end{itemize}
+
+\subsection{Phạm vi}
+Mỗi khối dữ liệu dài $n=2^{k}$ bit với $7\le k\le 12$, mặc định $n=1024$. Các nguồn bit thử nghiệm là nguồn giả ngẫu nhiên và nguồn lỗi tạo có chủ đích trên FPGA. Đạt cả ba bài kiểm tra không chứng minh nguồn an toàn về mật mã; IP chỉ phát hiện các hư hỏng thống kê mà ba bài này nhạy.
+
+\section{Cơ sở lý thuyết}
+\subsection{Kiểm định giả thuyết và mức ý nghĩa}
+Giả thuyết $H_0$ là ``chuỗi bit là ngẫu nhiên''. Mỗi bài tính một thống kê rồi suy ra P-value, là xác suất một nguồn lý tưởng cho kết quả lệch ít nhất bằng kết quả đang quan sát. Nếu $P<\alpha$ thì khối bị coi là trượt. Do đó nguồn tốt vẫn trượt với tỉ lệ xấp xỉ $\alpha$, gọi là báo động giả. IP hỗ trợ $\alpha=0{,}01$ và $\alpha=0{,}001$.
+
+\subsection{Bài kiểm tra monobit}
+Gọi $S$ là số bit 1 trong khối. Nguồn tốt có $S\approx n/2$. Theo SP 800-22 mục 2.1:
+\begin{equation}
+P_{mono}=\operatorname{erfc}\!\left(\frac{|2S-n|}{\sqrt{2n}}\right)
+\end{equation}
+
+\subsection{Bài kiểm tra runs}
+Một chuỗi (\textit{run}) là dãy bit giống nhau liên tiếp dài nhất có thể. Gọi $V$ là tổng số chuỗi trong khối và $\pi=S/n$. Theo mục 2.3:
+\begin{equation}
+P_{runs}=\operatorname{erfc}\!\left(\frac{|V-2n\pi(1-\pi)|}{2\sqrt{2n}\,\pi(1-\pi)}\right)
+\end{equation}
+Bài này chỉ có nghĩa khi khối không lệch quá mức. Nếu $|\pi-\tfrac12|\ge 2/\sqrt n$ thì khối trượt luôn với $P_{runs}=0$. $V$ quá nhỏ cho thấy bit hay lặp lại, $V$ quá lớn cho thấy bit đảo quá đều.
+
+\subsection{Bài kiểm tra chuỗi lặp dài nhất}\label{sec:lr}
+Khối được chia thành $N=n/8$ đoạn 8 bit. Mỗi đoạn lấy độ dài chuỗi 1 dài nhất rồi xếp vào một trong bốn lớp. Theo mục 2.4 với $M=8$, $K=3$ (áp dụng cho $128\le n<6272$):
+\begin{table}[H]\centering
+\begin{tabular}{lcccc}\toprule
+Lớp & $v_0$ & $v_1$ & $v_2$ & $v_3$\\\midrule
+Chuỗi 1 dài nhất trong đoạn & $\le 1$ & 2 & 3 & $\ge 4$\\
+Xác suất lý thuyết $\pi_i$ & 0,2148 & 0,3672 & 0,2305 & 0,1875\\\bottomrule
+\end{tabular}\caption{Phân lớp của bài kiểm tra chuỗi 1 dài nhất}\end{table}
+\begin{equation}
+\chi^2=\sum_{i=0}^{3}\frac{(v_i-N\pi_i)^2}{N\pi_i},\qquad P_{longest}=Q\!\left(\tfrac32,\tfrac{\chi^2}{2}\right)
+\end{equation}
+với $Q$ là hàm gamma không đầy đủ trên chuẩn hóa.
+
+Bài của NIST chỉ xét bit 1 và chỉ có kết quả ở cuối khối. Để đáp ứng yêu cầu online, đề tài bổ sung hai đại lượng: \sv{max_run} là độ dài chuỗi lặp dài nhất (bit 0 hoặc 1) trong khối, và \sv{rep_fail} bật ngay khi chuỗi lặp hiện tại dài tới ngưỡng $C$. Cơ chế thứ hai theo nguyên lý Repetition Count Test của SP 800-90B \cite{sp90b}: $C=1+\lceil -\log_2\alpha_{rep}/H\rceil$. Với $H=1$ bit entropy mỗi mẫu và $\alpha_{rep}=2^{-40}$ thì $C=41$.
+
+\section{Phân tích và thiết kế}
+\subsection{Đặc tả yêu cầu}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{lL}\toprule
+Mã & Yêu cầu\\\midrule
+FR1 & Nhận 1 bit mỗi khi \sv{bit_valid = 1}; \sv{bit_valid} có thể bằng 1 liên tục hoặc ngắt quãng.\\
+FR2 & Cuối mỗi khối $n$ bit xuất $S$, $V$, $v_0..v_3$, \sv{max_run} và kết quả đạt/trượt của ba bài.\\
+FR3 & Quyết định đúng như so sánh P-value với $\alpha$; chọn $\alpha$ qua \sv{alpha_sel}.\\
+FR4 & Có kết quả trước khi khối kế tiếp kết thúc, không mất bit nào giữa hai khối.\\
+FR5 & Báo động ngay khi chuỗi lặp dài tới \sv{REP_LIMIT}, kể cả chuỗi vắt qua hai khối.\\
+FR6 & Báo động khi có \sv{FAIL_LIMIT} khối trượt liên tiếp; một khối đạt xóa bộ đếm này.\\
+FR7 & \sv{alarm} giữ mức 1 đến khi có \sv{alarm_clr} hoặc reset.\\\bottomrule
+\end{tabularx}\caption{Yêu cầu chức năng}\label{tab:fr}\end{table}
+
+\subsection{Đưa phép so sánh P-value về số nguyên}
+Tính $\operatorname{erfc}$ và hàm gamma trên FPGA rất tốn tài nguyên. Vì hai hàm này đơn điệu, điều kiện $P\ge\alpha$ tương đương với việc thống kê không vượt một ngưỡng tính trước. Đặt $c=\operatorname{erfc}^{-1}(\alpha)$.
+
+\textbf{Monobit.} Điều kiện đạt là $|2S-n|\le T_{mono}=\lfloor c\sqrt{2n}\rfloor$.
+
+\textbf{Runs.} Thay $\pi=S/n$, đặt $P=S(n-S)$ và nhân hai vế với $n^2$ để bỏ phép chia:
+\begin{equation}
+|nV-2P|\cdot n\;\le\;2c\sqrt{2n}\cdot P
+\quad\Longrightarrow\quad
+|nV-2P|\cdot n\cdot 2^8\;\le\;K_{runs}\cdot P
+\end{equation}
+với $K_{runs}=\operatorname{round}(2^8\cdot 2c\sqrt{2n})$. Vì $n=2^k$ nên phép nhân với $n\cdot2^8$ chỉ là dịch trái. Điều kiện tiên quyết trở thành $|2S-n|<4\sqrt n$.
+
+\textbf{Longest run.} Khai triển bình phương và dùng $\sum v_i=N$, $\sum\pi_i=1$ được $\chi^2=\sum v_i^2/(N\pi_i)-N$. Do đó:
+\begin{equation}
+\sum_{i=0}^{3}W_i v_i^2\;\le\;T_{lrun}=\left\lfloor 2^{12}\,N\,(N+\chi^2_{3;\alpha})\right\rfloor,\qquad W_i=\operatorname{round}(2^{12}/\pi_i)
+\end{equation}
+với $W=(19069,\ 11155,\ 17770,\ 21845)$.
+
+\begin{table}[H]\centering
+\begin{tabular}{lrr}\toprule
+Ngưỡng ($n=1024$) & $\alpha=0{,}01$ & $\alpha=0{,}001$\\\midrule
+$T_{mono}$ & 82 & 105\\
+$4\sqrt n$ & 128 & 128\\
+$K_{runs}$ & 42202 & 53912\\
+$T_{lrun}$ & 73056841 & 75637056\\\bottomrule
+\end{tabular}\caption{Ngưỡng số nguyên mặc định, sinh bởi \texttt{gen\_thresholds.py}}\end{table}
+
+\subsection{Sơ đồ khối}
+\begin{figure}[H]\centering
+\includegraphics{img/so_do_khoi.pdf}\caption{Sơ đồ khối của \texttt{rng\_test\_ip}}\end{figure}
+
+Ba khối đếm chạy song song trên cùng dòng bit. Tại bit cuối của khối, kết quả được chốt vào thanh ghi riêng và bộ đếm bắt đầu ngay khối mới. Nhờ vậy \sv{decision_unit} có trọn thời gian của khối kế tiếp để tính, và dòng bit không bị gián đoạn.
+
+\subsection{Giao diện của IP}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{llcL}\toprule
+Cổng & Hướng & Độ rộng & Ý nghĩa\\\midrule
+\sv{clk}, \sv{rst_n} & vào & 1 & Clock; reset đồng bộ tích cực thấp\\
+\sv{bit_in}, \sv{bit_valid} & vào & 1 & Bit dữ liệu và cờ hợp lệ\\
+\sv{alpha_sel} & vào & 1 & 0: $\alpha=0{,}01$; 1: $\alpha=0{,}001$\\
+\sv{alarm_clr} & vào & 1 & Xóa báo động\\
+\sv{result_valid} & ra & 1 & Xung 1 chu kỳ khi có kết quả khối mới\\
+\sv{mono_pass}, \sv{runs_pass}, \sv{lrun_pass} & ra & 1 & Kết quả từng bài, 1 là đạt\\
+\sv{ones_cnt}, \sv{runs_cnt}, \sv{max_run} & ra & $k+1$ & $S$, $V$ và chuỗi lặp dài nhất\\
+\sv{v0}, \sv{v1}, \sv{v2}, \sv{v3} & ra & $k-2$ & Số đoạn thuộc mỗi lớp\\
+\sv{rep_fail}, \sv{alarm} & ra & 1 & Chuỗi lặp vượt ngưỡng; báo động có giữ\\
+\sv{block_cnt}, \sv{fail_cnt} & ra & 16 & Số khối đã xét; số khối trượt\\\bottomrule
+\end{tabularx}\caption{Các cổng của \texttt{rng\_test\_ip} ($n=2^k$)}\end{table}
+Tham số gồm \sv{LOG2N} ($k$, mặc định 10), \sv{REP_LIMIT} (41), \sv{FAIL_LIMIT} (3) và các ngưỡng. Khi đổi \sv{LOG2N} phải thay bộ ngưỡng bằng giá trị do \sv{gen_thresholds.py} in ra.
+
+\subsection{Khối đếm}
+\sv{monobit_test} cộng dồn \sv{bit_in}. \sv{runs_test} lưu bit trước và tăng $V$ khi hai bit khác nhau; bit đầu khối đặt $V=1$. \sv{longest_run_test} có ba phần độc lập: tìm chuỗi 1 dài nhất trong từng đoạn 8 bit để cập nhật $v_i$, tìm \sv{max_run} trong khối, và đếm chuỗi lặp liên tục cho \sv{rep_fail}. Bộ đếm cuối không bị xóa ở ranh giới khối nên phát hiện được cả chuỗi lặp vắt qua hai khối.
+
+\subsection{Khối quyết định}
+Các bất đẳng thức ở mục trên cần 10 phép nhân: $S(n-S)$, $K_{runs}P$, và mỗi lớp $v_i$ hai phép. Thay vì dùng 10 bộ nhân, FSM ở Hình~\ref{fig:fsm} dùng chung một bộ nhân $24\times17$ bit, vừa một DSP48E1 \cite{ug479}.
+\begin{figure}[H]\centering
+\includegraphics{img/fsm.pdf}\caption{Máy trạng thái của \texttt{decision\_unit}}\label{fig:fsm}\end{figure}
+Mỗi phép nhân mất 3 chu kỳ. Kết quả có sau $1+10\times3+2=33$ chu kỳ kể từ khi nhận bit cuối, ngắn hơn khối nhỏ nhất (128 bit), nên thỏa FR4 cả khi \sv{bit_valid} bằng 1 liên tục.
+
+\subsection{Khối báo động và lựa chọn ngưỡng}
+Nếu báo động ngay ở khối trượt đầu tiên thì nguồn tốt cũng liên tục gây báo động. IP vì vậy chờ 3 khối trượt liên tiếp. Bảng~\ref{tab:fa} dùng tỉ lệ trượt đo ở mục~\ref{sec:mc}, giả thiết các khối độc lập và tốc độ 1~Mbit/s:
+\begin{table}[H]\centering
+\begin{tabular}{lccc}\toprule
+$\alpha$ mỗi bài & Xác suất khối tốt trượt & 3 khối liên tiếp & Báo động giả trung bình\\\midrule
+0,01 & 2,71\% & $2{,}0\times10^{-5}$ & khoảng 53 giây một lần\\
+0,001 & 0,286\% & $2{,}3\times10^{-8}$ & khoảng 12 giờ một lần\\\bottomrule
+\end{tabular}\caption{Báo động giả theo $\alpha$ khi \texttt{FAIL\_LIMIT} = 3, $n=1024$}\label{tab:fa}\end{table}
+Do đó $\alpha=0{,}01$ hợp với việc quan sát từng khối, còn chạy giám sát dài hạn nên dùng $\alpha=0{,}001$ hoặc tăng \sv{FAIL_LIMIT}. Riêng ngưỡng chuỗi lặp 41 chỉ gây báo động giả trung bình sau $2^{41}$ bit, khoảng 25 ngày ở 1~Mbit/s.
+
+\subsection{Thiết kế thử trên board}
+\sv{rng_test_top} nối IP với \sv{bit_source}, một bộ sinh xorshift32 \cite{xorshift} phát 1 bit mỗi 100 chu kỳ (1~Mbit/s ở 100~MHz). Công tắc SW[2:0] chọn một nguồn tốt hoặc bốn nguồn lỗi, mỗi nguồn nhắm vào một bài kiểm tra.
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{clL}\toprule
+SW[2:0] & Nguồn & Mục đích\\\midrule
+000 & xorshift32 & Nguồn tốt, cả ba bài đạt\\
+001 & Lệch, $P(1)=5/8$ & Monobit trượt\\
+010 & Tương quan, $P(\text{lặp})=5/8$ & Số bit 0 và 1 vẫn cân bằng, runs trượt\\
+011 & Tuần hoàn 0011 & $S$ và $V$ hoàn hảo, chỉ longest run trượt\\
+1xx & Kẹt mức 0 & \sv{rep_fail} báo động sau 41 bit\\\bottomrule
+\end{tabularx}\caption{Các nguồn bit thử nghiệm}\label{tab:src}\end{table}
+Nguồn 011 cho thấy vì sao cần cả ba bài: chuỗi hoàn toàn đoán trước được nhưng vẫn qua monobit và runs.
+
+\section{Hiện thực, mô phỏng và đánh giá}
+\subsection{Cấu trúc tệp và gán chân}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{lL}\toprule
+Tệp & Vai trò\\\midrule
+\sv{rtl/rng_test_ip.v} & Lõi IP; gọi \sv{monobit_test}, \sv{runs_test}, \sv{longest_run_test}, \sv{decision_unit}\\
+\sv{rtl/bit_source.v}, \sv{rtl/rng_test_top.v} & Nguồn thử nghiệm và wrapper cho board\\
+\sv{tb/tb_rng_test_ip.v} & Testbench tự kiểm tra, 9 kịch bản\\
+\sv{tb/tb_golden.v} & So RTL với 4000 khối do mô hình Python sinh\\
+\sv{tb/tb_top.v} & Mô phỏng toàn hệ thống với 5 nguồn, 2 mức $\alpha$\\
+\sv{scripts/*.py} & Sinh ngưỡng, mô hình chuẩn, khảo sát Monte Carlo\\
+\sv{scripts/build_open.sh} & Tổng hợp, đi dây, tạo bitstream bằng công cụ mở\\
+\sv{scripts/build.tcl}, \sv{package_ip.tcl} & Kịch bản Vivado: tổng hợp; đóng gói IP\\
+\sv{constraints/arty.xdc} & Gán chân và định nghĩa clock\\\bottomrule
+\end{tabularx}\caption{Các tệp của đề tài}\end{table}
+\begin{table}[H]\centering\small
+\begin{tabular}{lll}\toprule
+Cổng & Chân & Thiết bị trên Arty A7\\\midrule
+\sv{clk} & E3 & Clock 100 MHz\\
+\sv{btn[0]}, \sv{btn[1]} & D9, C9 & BTN0: reset; BTN1: xóa báo động\\
+\sv{sw[0]}..\sv{sw[2]} & A8, C11, C10 & Chọn nguồn bit\\
+\sv{sw[3]} & A10 & Chọn $\alpha$\\
+\sv{led[0]}..\sv{led[2]} & H5, J5, T9 & LD4, LD5, LD6: đạt monobit, runs, longest run\\
+\sv{led[3]} & T10 & LD7: đổi trạng thái mỗi 256 khối\\
+\sv{led0_g}, \sv{led0_r} & F6, G6 & LD0 xanh: bình thường; đỏ: báo động\\\bottomrule
+\end{tabular}\caption{Gán chân trên Arty A7-35T}\end{table}
+
+\subsection{Kiểm chứng ngưỡng số nguyên}
+Trước khi mô phỏng RTL, quyết định bằng số nguyên được so với công thức P-value bằng số thực trên \emph{mọi} giá trị có thể của $S$, cặp $(S,V)$ và bộ $(v_0,v_1,v_2,v_3)$.
+\begin{table}[H]\centering
+\begin{tabular}{lccc}\toprule
+ & Monobit & Runs & Longest run\\\midrule
+$n=128$ & 0 / 129 & 0 / 16\,256 & 0 / 969\\
+$n=1024$ & 0 / 1025 & 0 / 1\,047\,552 & 3 / 366\,145\\\bottomrule
+\end{tabular}\caption{Số tổ hợp cho quyết định khác nhau / tổng số tổ hợp (giống nhau với cả hai mức $\alpha$)}\end{table}
+Ba tổ hợp lệch ở longest run do làm tròn trọng số $W_i$ còn 12 bit phần lẻ, chỉ xảy ra khi $\chi^2$ nằm sát ngưỡng nên không đáng kể về thống kê.
+
+\subsection{Kết quả mô phỏng RTL}
+RTL được mô phỏng bằng Icarus Verilog. Testbench chính có 9 kịch bản với 17 phép kiểm tra tự động, tất cả đều đạt (Bảng~\ref{tab:kb}).
+\begin{table}[!htb]\centering\small
+\begin{tabularx}{\linewidth}{lLlc}\toprule
+KB & Nội dung & Yêu cầu & Kết quả\\\midrule
+1 & Ví dụ của NIST với $n=128$: $v=(4,9,3,0)$, $P=0{,}1806$ & FR2, FR3 & Đạt\\
+2 & Khối ngẫu nhiên: $S=508$, $V=510$, trễ 33 chu kỳ & FR1, FR2, FR4 & Đạt\\
+3 & Nguồn lệch: $S=636$, monobit trượt & FR3 & Đạt\\
+4 & Nguồn tương quan: $V=366$, runs trượt & FR3 & Đạt\\
+5 & Tuần hoàn 0011: $v_1=128$, chỉ longest run trượt & FR3 & Đạt\\
+6 & Xen kẽ 0101: $V=1024$, monobit đạt, hai bài kia trượt & FR3 & Đạt\\
+7 & Kẹt mức 1 giữa khối: báo động đúng ở bit lặp thứ 41 & FR5, FR7 & Đạt\\
+8 & 2 khối trượt, 1 khối đạt, rồi 3 khối trượt & FR6 & Đạt\\
+9 & \sv{bit_valid} ngắt quãng, reset giữa khối & FR1 & Đạt\\\bottomrule
+\end{tabularx}\caption{Kết quả của \texttt{tb\_rng\_test\_ip.v}}\label{tab:kb}\end{table}
+Testbench \sv{tb_golden.v} đưa vào liên tục 4000 khối (hơn 4 triệu bit, không nghỉ) lấy từ nguồn tốt, lệch nhẹ và tương quan nhẹ. Cả 4000 khối cho đúng $S$, $V$, $v_i$, \sv{max_run} và ba quyết định như mô hình P-value.
+
+\begin{figure}[!htb]\centering\includegraphics[width=.94\linewidth]{img/w_start.pdf}\caption{Bit cuối của khối (pos = 1023): số liệu được chốt, xung start kích hoạt FSM}\end{figure}
+\begin{figure}[!htb]\centering\includegraphics[width=.94\linewidth]{img/w_decide.pdf}\caption{10 bước nhân và thời điểm có kết quả; cả ba bài đạt}\end{figure}
+\begin{figure}[!htb]\centering\includegraphics[width=.94\linewidth]{img/w_rep.pdf}\caption{Nguồn kẹt: rep đạt 41 thì rep\_fail và alarm bật, dù chưa xong khối nào (block\_cnt = 0)}\end{figure}
+\begin{figure}[!htb]\centering\includegraphics[width=.94\linewidth]{img/w_alarm.pdf}\caption{Kịch bản 8: khối đạt thứ ba xóa bộ đếm liên tiếp; alarm chỉ bật sau 3 khối trượt liên tiếp}\end{figure}
+
+\subsection{Mô phỏng toàn hệ thống}
+\sv{tb_top.v} chạy \sv{rng_test_top} qua 1000 khối cho mỗi nguồn. Bảng~\ref{tab:top} là số khối trượt trên 1000 khối.
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrrrrl}\toprule
+ & \multicolumn{3}{c}{$\alpha=0{,}01$} & \multicolumn{3}{c}{$\alpha=0{,}001$} & \\\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Nguồn & Mono & Runs & Longest & Mono & Runs & Longest & Báo động\\\midrule
+Tốt & 9 & 20 & 9 & 1 & 3 & 2 & Không\\
+Lệch 5/8 & 1000 & 1000 & 997 & 1000 & 1000 & 993 & Sau 3 khối\\
+Tương quan 5/8 & 52 & 1000 & 649 & 16 & 1000 & 417 & Sau 3 khối\\
+Tuần hoàn 0011 & 0 & 0 & 1000 & 0 & 0 & 1000 & Sau 3 khối\\
+Kẹt mức 0 & 1000 & 1000 & 1000 & 1000 & 1000 & 1000 & Ngay khối đầu\\\bottomrule
+\end{tabular}\caption{Kết quả mô phỏng toàn hệ thống}\label{tab:top}\end{table}
+Ở 1~Mbit/s, ba khối tương ứng khoảng 3,1~ms, còn nguồn kẹt bị phát hiện sau khoảng 41~µs.
+
+\subsection{Báo động giả và khả năng phát hiện}\label{sec:mc}
+Mô hình số nguyên giống RTL được chạy với 400\,000 khối từ nguồn lý tưởng. Tỉ lệ trượt đo được sát với $\alpha$ đã chọn:
+\begin{table}[H]\centering
+\begin{tabular}{lcccc}\toprule
+$\alpha$ & Monobit & Runs & Longest run & Ít nhất một bài\\\midrule
+0,01 & 0,93\% & 0,98\% & 0,98\% & 2,71\%\\
+0,001 & 0,098\% & 0,107\% & 0,096\% & 0,286\%\\\bottomrule
+\end{tabular}\caption{Tỉ lệ khối tốt bị trượt, $n=1024$}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{img/power.pdf}\caption{Tỉ lệ khối bị phát hiện theo mức độ lỗi ($n=1024$, $\alpha=0{,}001$, 5000 khối mỗi điểm)}\label{fig:power}\end{figure}
+Hình~\ref{fig:power} cho thấy hai điểm. Với nguồn lệch, monobit nhạy nhất: khoảng 88\% khối bị phát hiện khi $P(1)=0{,}57$. Với nguồn tương quan, monobit gần như không phản ứng, còn runs phát hiện khoảng 87\% khối khi xác suất lặp là 0,57. Lỗi nhỏ hơn khoảng 0,03 phần lớn không bị phát hiện ở $n=1024$; muốn nhạy hơn phải tăng $n$.
+
+\subsection{Tổng hợp, tài nguyên và định thời}
+Thiết kế được tổng hợp, đặt và đi dây bằng bộ công cụ mã nguồn mở: Yosys 0.33 để tổng hợp, nextpnr-xilinx để đặt và đi dây, Project X-Ray để tạo bitstream \cite{openxc7}. Chip đích là xc7a35tcsg324-1, ràng buộc clock 100~MHz.
+\begin{table}[H]\centering
+\begin{tabular}{lrrr}\toprule
+Tài nguyên & Sử dụng & Sẵn có & Tỉ lệ\\\midrule
+LUT & 495 & 20\,800 & 2,4\%\\
+Thanh ghi (FF) & 402 & 41\,600 & 1,0\%\\
+CARRY4 & 63 & 8150 & 0,8\%\\
+DSP48E1 & 1 & 90 & 1,1\%\\
+Block RAM & 0 & 50 & 0\%\\\bottomrule
+\end{tabular}\caption{Tài nguyên của \texttt{rng\_test\_top} sau tổng hợp bằng Yosys (LUT gồm cả cổng đảo)}\label{tab:res}\end{table}
+\begin{table}[H]\centering
+\begin{tabular}{lcl}\toprule
+Chỉ số sau khi đi dây & Giá trị & Điều kiện đạt\\\midrule
+Tần số cực đại ước tính & 121,85 MHz & $\ge 100$ MHz\\
+Đường dài nhất & 8,21 ns & $\le 10$ ns\\
+Slack setup & 1,79 ns & $\ge 0$\\\bottomrule
+\end{tabular}\caption{Định thời do nextpnr-xilinx báo cáo}\label{tab:timing}\end{table}
+Đường dài nhất nằm trong \sv{longest_run_test}, từ thanh ghi vị trí qua phép so sánh chuỗi 1 dài nhất đến bộ đếm $v_i$. Mô hình trễ của nextpnr-xilinx là mô hình cộng đồng xây dựng nên các số trên là ước tính; công cụ cũng không báo cáo slack hold. Kết luận định thời chính thức cần báo cáo Timing Summary của Vivado.
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{img/schematic.pdf}\caption{Sơ đồ mạch của \texttt{rng\_test\_top} do Yosys xuất ra sau bước elaborate}\end{figure}
+Netlist sau tổng hợp cũng được mô phỏng lại với mô hình LUT, FF, CARRY4 và DSP48E1 (8 khối cho mỗi nguồn, cả hai mức $\alpha$). Số khối trượt từng bài và thời điểm báo động trùng hoàn toàn với mô phỏng RTL.
+
+\subsection{Thử nghiệm trên board}
+Các bước: nạp \sv{bitstream/rng_test_top.bit} bằng Hardware Manager của Vivado hoặc openFPGALoader, đặt SW3 = 1, rồi với mỗi nguồn đặt SW[2:0], nhấn BTN1 để xóa báo động cũ và quan sát LED.
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{clLc}\toprule
+SW[2:0] & LD4 / LD5 / LD6 & LD0 & Quan sát trên board\\\midrule
+000 & sáng / sáng / sáng & Xanh & \dien\\
+001 & tắt / tắt / gần như tắt & Đỏ & \dien\\
+010 & sáng / tắt / nhấp nháy nhanh & Đỏ & \dien\\
+011 & sáng / sáng / tắt & Đỏ & \dien\\
+100 & tắt / tắt / tắt & Đỏ, nhấn BTN1 vẫn đỏ & \dien\\\bottomrule
+\end{tabularx}\caption{Trạng thái LED dự kiến (suy từ Bảng~\ref{tab:top}) và kết quả quan sát}\end{table}
+\canchen{Ảnh board với nguồn tốt (LD0 xanh) và một nguồn lỗi (LD0 đỏ)}
+
+\subsection{Đóng gói IP}
+\sv{package_ip.tcl} chép năm tệp của lõi (không kèm \sv{bit_source.v} và \sv{rng_test_top.v}) rồi đóng gói theo IP-XACT vào \sv{ip_repo/rng_test_ip}, gồm \sv{component.xml}, \sv{xgui} và mã nguồn. Để dùng lại, thêm thư mục này vào Settings $\rightarrow$ IP $\rightarrow$ Repository rồi gọi ``Online Randomness Tester'' trong Block Design \cite{ug1118}.
+\canchen{Ảnh cửa sổ Package IP hoặc IP trong Block Design}
+
+\section{Kết luận và hướng phát triển}
+\subsection{Kết luận}
+Đề tài đã thiết kế IP kiểm tra ngẫu nhiên online với ba bài monobit, runs và chuỗi lặp dài nhất. Việc đưa P-value về bất đẳng thức số nguyên giúp toàn bộ phần quyết định chỉ cần một bộ nhân và 33 chu kỳ, trong khi quyết định trùng với công thức của NIST trên toàn bộ 4000 khối thử. IP nhận được 1 bit mỗi chu kỳ, phát hiện nguồn kẹt sau 41 bit và các nguồn lỗi còn lại sau ba khối.
+
+\subsection{Hạn chế}
+\begin{itemize}
+\item Nguồn thử nghiệm là giả ngẫu nhiên, chưa ghép với nguồn ngẫu nhiên vật lý.
+\item Khối 1024 bit không phát hiện được độ lệch nhỏ.
+\item Ba bài kiểm tra không phát hiện được mọi cấu trúc; một bộ sinh giả ngẫu nhiên đoán được như xorshift32 vẫn đạt.
+\end{itemize}
+\subsection{Hướng phát triển}
+\begin{itemize}
+\item Ghép với TRNG dùng ring oscillator và khảo sát theo nhiệt độ, điện áp.
+\item Thêm giao diện AXI4-Lite để MicroBlaze đọc $S$, $V$, $v_i$ và cấu hình ngưỡng.
+\item Bổ sung Adaptive Proportion Test của SP 800-90B, block frequency và cumulative sums.
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{sp22} A. Rukhin et al., \textit{A Statistical Test Suite for Random and Pseudorandom Number Generators for Cryptographic Applications}, NIST SP 800-22 Rev. 1a, 2010.
+\bibitem{sp90b} M. S. Turan et al., \textit{Recommendation for the Entropy Sources Used for Random Bit Generation}, NIST SP 800-90B, 2018.
+\bibitem{xorshift} G. Marsaglia, ``Xorshift RNGs'', \textit{Journal of Statistical Software}, 8(14), 2003.
+\bibitem{ug479} AMD Xilinx, \textit{7 Series DSP48E1 Slice User Guide}, UG479.
+\bibitem{ug1118} AMD Xilinx, \textit{Vivado Design Suite User Guide: Creating and Packaging Custom IP}, UG1118.
+\bibitem{openxc7} openXC7, \textit{nextpnr-xilinx và Project X-Ray}, \url{https://github.com/openXC7}.
+\bibitem{arty} Digilent, \textit{Arty A7 Reference Manual}.
+\end{thebibliography}
+\appendix
+\addtocontents{toc}{\protect\setcounter{tocdepth}{1}}
+
+\renewcommand{\thesection}{\Alph{section}}
+\section{Mã nguồn}
+\newcommand{\src}[1]{\subsection[\texorpdfstring{\sv{#1}}{Ma nguon}]{\texttt{\detokenize{#1}}}\lstinputlisting{src/#1}}
+\src{rng_test_ip.v}\src{monobit_test.v}\src{runs_test.v}\src{longest_run_test.v}\src{decision_unit.v}\src{bit_source.v}\src{rng_test_top.v}
+\section{Nhật ký mô phỏng}
+\lstinputlisting[language={}]{log_tb.txt}
+\end{document}
