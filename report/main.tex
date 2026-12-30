@@ -23,8 +23,6 @@
 \renewcommand{\arraystretch}{1.2}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 \DeclareRobustCommand{\sv}[1]{\texttt{\detokenize{#1}}}
-\newcommand{\canchen}[1]{\begin{center}\fcolorbox{red}{red!4}{\parbox{.9\linewidth}{\centering\vspace{8mm}\color{red!75!black}\textbf{[CẦN CHÈN]} #1\vspace{8mm}}}\end{center}}
-\newcommand{\dien}{\textcolor{red!75!black}{[điền]}}
 \lstset{basicstyle=\ttfamily\scriptsize,columns=fullflexible,keepspaces=true,breaklines=true,frame=single,rulecolor=\color{gray!50},numbers=left,numberstyle=\tiny\color{gray},language=Verilog,keywordstyle=\color{blue!60!black}\bfseries,commentstyle=\color{green!35!black},showstringspaces=false}
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\small Báo cáo \monhoc}\fancyhead[R]{\small Học viện Kỹ thuật Mật mã}
@@ -60,7 +58,7 @@ Khóa, nonce và vector khởi tạo trong các hệ mật đều lấy từ b�
 \item Ra quyết định đạt/trượt hoàn toàn bằng số nguyên, không cần tính P-value trên phần cứng.
 \item Báo động ngay khi nguồn bị kẹt, không chờ hết khối dữ liệu.
 \item Kiểm chứng RTL với mô hình chuẩn tính P-value bằng số thực.
-\item Có thiết kế thử trên board Arty A7-35T và đóng gói lõi theo IP-XACT.
+\item Có thiết kế thử (wrapper, gán chân, bitstream) cho board Arty A7-35T và kịch bản đóng gói lõi theo IP-XACT.
 \end{itemize}
 
 \subsection{Phạm vi}
@@ -205,6 +203,7 @@ Tệp & Vai trò\\\midrule
 \sv{tb/tb_rng_test_ip.v} & Testbench tự kiểm tra, 9 kịch bản\\
 \sv{tb/tb_golden.v} & So RTL với 4000 khối do mô hình Python sinh\\
 \sv{tb/tb_top.v} & Mô phỏng toàn hệ thống với 5 nguồn, 2 mức $\alpha$\\
+\sv{tb/tb_demo.v} & Mô phỏng chuỗi thao tác công tắc, nút nhấn; dữ liệu cho video\\
 \sv{scripts/*.py} & Sinh ngưỡng, mô hình chuẩn, khảo sát Monte Carlo\\
 \sv{scripts/build_open.sh} & Tổng hợp, đi dây, tạo bitstream bằng công cụ mở\\
 \sv{scripts/build.tcl}, \sv{package_ip.tcl} & Kịch bản Vivado: tổng hợp; đóng gói IP\\
@@ -301,22 +300,22 @@ Slack setup & 1,79 ns & $\ge 0$\\\bottomrule
 \begin{figure}[H]\centering\includegraphics[width=\linewidth]{img/schematic.pdf}\caption{Sơ đồ mạch của \texttt{rng\_test\_top} do Yosys xuất ra sau bước elaborate}\end{figure}
 Netlist sau tổng hợp cũng được mô phỏng lại với mô hình LUT, FF, CARRY4 và DSP48E1 (8 khối cho mỗi nguồn, cả hai mức $\alpha$). Số khối trượt từng bài và thời điểm báo động trùng hoàn toàn với mô phỏng RTL.
 
-\subsection{Thử nghiệm trên board}
-Các bước: nạp \sv{bitstream/rng_test_top.bit} bằng Hardware Manager của Vivado hoặc openFPGALoader, đặt SW3 = 1, rồi với mỗi nguồn đặt SW[2:0], nhấn BTN1 để xóa báo động cũ và quan sát LED.
+\subsection{Kịch bản thử trên board và video mô phỏng}
+Sinh viên chưa có board nên \sv{bitstream/rng_test_top.bit} \emph{chưa được nạp thử}. Khi có board, các bước thử là: nạp bitstream bằng Hardware Manager của Vivado hoặc openFPGALoader, đặt SW3 = 1, rồi với mỗi nguồn đặt SW[2:0], nhấn BTN1 để xóa báo động cũ và so LED với Bảng~\ref{tab:led}.
 \begin{table}[H]\centering\small
-\begin{tabularx}{\linewidth}{clLc}\toprule
-SW[2:0] & LD4 / LD5 / LD6 & LD0 & Quan sát trên board\\\midrule
-000 & sáng / sáng / sáng & Xanh & \dien\\
-001 & tắt / tắt / gần như tắt & Đỏ & \dien\\
-010 & sáng / tắt / nhấp nháy nhanh & Đỏ & \dien\\
-011 & sáng / sáng / tắt & Đỏ & \dien\\
-100 & tắt / tắt / tắt & Đỏ, nhấn BTN1 vẫn đỏ & \dien\\\bottomrule
-\end{tabularx}\caption{Trạng thái LED dự kiến (suy từ Bảng~\ref{tab:top}) và kết quả quan sát}\end{table}
-\canchen{Ảnh board với nguồn tốt (LD0 xanh) và một nguồn lỗi (LD0 đỏ)}
+\begin{tabular}{cll}\toprule
+SW[2:0] & LD4 / LD5 / LD6 & LD0\\\midrule
+000 & sáng / sáng / sáng & Xanh\\
+001 & tắt / tắt / gần như tắt & Đỏ\\
+010 & sáng / tắt / nhấp nháy nhanh & Đỏ\\
+011 & sáng / sáng / tắt & Đỏ\\
+100 & tắt / tắt / tắt & Đỏ, nhấn BTN1 vẫn đỏ\\\bottomrule
+\end{tabular}\caption{Trạng thái LED dự kiến, suy từ kết quả mô phỏng ở Bảng~\ref{tab:top}}\label{tab:led}\end{table}
+Đúng chuỗi thao tác này được mô phỏng trên \sv{rng_test_top} bằng \sv{tb/tb_demo.v}: lần lượt chọn năm nguồn, xóa báo động bằng BTN1 và ghi lại tín hiệu. Vết mô phỏng được dựng thành video \sv{docs/demo_mo_phong.mp4} trong kho mã nguồn \cite{repo}; Hình~\ref{fig:demo} là một khung hình. Kết quả mô phỏng khớp với Bảng~\ref{tab:led}.
+\begin{figure}[H]\centering\includegraphics[width=.92\linewidth]{img/demo_frame.png}\caption{Khung hình của video mô phỏng khi chọn nguồn tuần hoàn 0011 (LED và công tắc được vẽ lại từ tín hiệu mô phỏng)}\label{fig:demo}\end{figure}
 
-\subsection{Đóng gói IP}
-\sv{package_ip.tcl} chép năm tệp của lõi (không kèm \sv{bit_source.v} và \sv{rng_test_top.v}) rồi đóng gói theo IP-XACT vào \sv{ip_repo/rng_test_ip}, gồm \sv{component.xml}, \sv{xgui} và mã nguồn. Để dùng lại, thêm thư mục này vào Settings $\rightarrow$ IP $\rightarrow$ Repository rồi gọi ``Online Randomness Tester'' trong Block Design \cite{ug1118}.
-\canchen{Ảnh cửa sổ Package IP hoặc IP trong Block Design}
+\subsection{Chuẩn bị đóng gói IP}
+Lõi \sv{rng_test_ip} chỉ gồm năm tệp Verilog, không phụ thuộc \sv{bit_source.v} và \sv{rng_test_top.v}, nên đóng gói lại được. Kịch bản \sv{package_ip.tcl} chép năm tệp này rồi gọi các lệnh \sv{ipx::} của Vivado để tạo \sv{component.xml} và \sv{xgui} trong \sv{ip_repo/rng_test_ip} \cite{ug1118}. Kịch bản \emph{chưa được chạy} vì chưa có Vivado.
 
 \section{Kết luận và hướng phát triển}
 \subsection{Kết luận}
@@ -324,12 +323,14 @@ SW[2:0] & LD4 / LD5 / LD6 & LD0 & Quan sát trên board\\\midrule
 
 \subsection{Hạn chế}
 \begin{itemize}
+\item Chưa nạp thử trên board, chưa đóng gói IP và chưa có báo cáo định thời của Vivado.
 \item Nguồn thử nghiệm là giả ngẫu nhiên, chưa ghép với nguồn ngẫu nhiên vật lý.
 \item Khối 1024 bit không phát hiện được độ lệch nhỏ.
 \item Ba bài kiểm tra không phát hiện được mọi cấu trúc; một bộ sinh giả ngẫu nhiên đoán được như xorshift32 vẫn đạt.
 \end{itemize}
 \subsection{Hướng phát triển}
 \begin{itemize}
+\item Nạp thử trên Arty A7-35T, đối chiếu LED và đo bằng ILA; hoàn tất đóng gói IP trên Vivado.
 \item Ghép với TRNG dùng ring oscillator và khảo sát theo nhiệt độ, điện áp.
 \item Thêm giao diện AXI4-Lite để MicroBlaze đọc $S$, $V$, $v_i$ và cấu hình ngưỡng.
 \item Bổ sung Adaptive Proportion Test của SP 800-90B, block frequency và cumulative sums.
@@ -342,6 +343,7 @@ SW[2:0] & LD4 / LD5 / LD6 & LD0 & Quan sát trên board\\\midrule
 \bibitem{ug479} AMD Xilinx, \textit{7 Series DSP48E1 Slice User Guide}, UG479.
 \bibitem{ug1118} AMD Xilinx, \textit{Vivado Design Suite User Guide: Creating and Packaging Custom IP}, UG1118.
 \bibitem{openxc7} openXC7, \textit{nextpnr-xilinx và Project X-Ray}, \url{https://github.com/openXC7}.
+\bibitem{repo} Đỗ Duy Hồng Đức, \textit{rng\_test\_ip}, \url{https://github.com/hongduc150304-hash/rng_test_ip}.
 \bibitem{arty} Digilent, \textit{Arty A7 Reference Manual}.
 \end{thebibliography}
 \appendix
