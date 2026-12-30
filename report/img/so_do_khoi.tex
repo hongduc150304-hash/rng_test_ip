@@ -1,0 +1,27 @@
+% !TEX program = xelatex
+\documentclass[12pt,border=2pt]{standalone}
+\usepackage{fontspec}
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmonofont{texgyrecursor}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic,Scale=0.9]
+\usepackage{tikz}\usetikzlibrary{arrows.meta,positioning,calc}
+\begin{document}
+\begin{tikzpicture}[font=\small,>={Stealth[length=2mm]},b/.style={draw,fill=blue!5,align=center,minimum height=11mm,minimum width=28mm}]
+\node[b](m){\texttt{monobit\_test}\\đếm $S$};
+\node[b,below=6mm of m](r){\texttt{runs\_test}\\đếm $V$};
+\node[b,below=6mm of r](l){\texttt{longest\_run\_test}\\$v_0..v_3$, max\_run};
+\node[b,below=6mm of l](p){Bộ đếm vị trí\\\texttt{pos}, first, last};
+\node[b,right=18mm of r,minimum height=22mm](d){\texttt{decision\_unit}\\FSM + 1 bộ nhân\\so sánh ngưỡng};
+\node[b,right=14mm of d,minimum height=16mm,minimum width=26mm](a){Báo động\\đếm khối trượt};
+\coordinate(bus) at ($(r.west)+(-12mm,0)$);
+\draw(bus|-m)--(bus|-p);
+\foreach\x in{m,r,l,p}\draw[->](bus|-\x)--(\x.west);
+\draw[<-](bus)--++(-9mm,0)node[left,align=right]{\texttt{bit\_in}\\\texttt{bit\_valid}};
+\draw[->](m.east)-|node[pos=.25,above]{$S$}($(d.north west)!.25!(d.north east)$);
+\draw[->](r.east)--node[above]{$V$}(d.west);
+\draw[->](l.east)-|node[pos=.25,above]{$v_i$}($(d.south west)!.25!(d.south east)$);
+\draw[->](p.east)-|node[pos=.2,above]{start}($(d.south west)!.6!(d.south east)$);
+\draw[->](d.east)--node[above,font=\scriptsize]{đạt/trượt}(a.west);
+\draw[->]($(l.east)+(0,-3mm)$)-|node[pos=.28,below]{rep\_fail}(a.south);
+\draw[->](a.north)--++(0,9mm)node[above]{\texttt{alarm}};
+\end{tikzpicture}
+\end{document}

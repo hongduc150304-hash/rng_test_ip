@@ -1,0 +1,13 @@
+% !TEX program = xelatex
+\documentclass[12pt,border=2pt]{standalone}
+\usepackage{fontspec}
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmonofont{texgyrecursor}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic,Scale=0.9]
+\usepackage{tikz}\usetikzlibrary{arrows.meta,positioning,calc}
+\begin{document}
+\begin{tikzpicture}[font=\small,>={Stealth[length=2mm]},s/.style={draw,circle,fill=blue!5,minimum size=14mm,inner sep=0},node distance=13mm]
+\node[s](i){IDLE};\node[s,right=of i](l){LOAD};\node[s,right=of l](m){MUL};\node[s,right=of m](v){SAVE};\node[s,right=of v](c){CMP};\node[s,right=of c](d){DONE};
+\draw[->](i)--node[above]{start}(l);\draw[->](l)--(m);\draw[->](m)--(v);\draw[->](v)--node[above]{step=9}(c);\draw[->](c)--(d);
+\draw[->](v)to[bend right=45]node[above]{step $<$ 9}(l);\draw[->](d)to[bend left=22]node[below]{phát \texttt{done}}(i);
+\end{tikzpicture}
+\end{document}
