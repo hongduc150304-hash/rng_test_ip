@@ -12,14 +12,51 @@ Sinh viên: Đỗ Duy Hồng Đức - DT060108. Môn: Thiết kế hệ thống 
 | `constraints/` | `arty.xdc` |
 | `scripts/` | Sinh ngưỡng, mô hình chuẩn, script Vivado và script công cụ mở |
 | `bitstream/` | `rng_test_top.bit` tạo bằng Yosys + nextpnr-xilinx + Project X-Ray, chưa thử trên board |
-| `docs/` | Báo cáo PDF, video mô phỏng, log đặt và đi dây |
+| `docs/` | Báo cáo PDF, video mô phỏng, hình ảnh, log đặt và đi dây |
 | `report/` | Mã LaTeX của báo cáo |
 
 ## Kết quả
 Mô phỏng: 17/17 phép kiểm tra đạt, 4000/4000 khối khớp mô hình P-value. Sau đi dây (nextpnr-xilinx, ước tính): 495 LUT, 402 FF, 1 DSP, 121,85 MHz.
 
-## Video mô phỏng
-[`docs/demo_mo_phong.mp4`](docs/demo_mo_phong.mp4) (76 giây): thao tác công tắc, LED và báo động với 5 nguồn bit. Đây là kết quả mô phỏng RTL (`tb/tb_demo.v`), **không phải quay trên board**. Bitstream chưa được nạp thử.
+## Demo mô phỏng
+![Demo mô phỏng với 5 nguồn bit](docs/images/demo.gif)
+
+Đây là **kết quả mô phỏng RTL** (`tb/tb_demo.v`), không phải quay trên board; LED và công tắc được vẽ lại từ tín hiệu mô phỏng. Bitstream chưa được nạp thử. Video đầy đủ 76 giây: [`docs/demo_mo_phong.mp4`](docs/demo_mo_phong.mp4) (bấm View raw để tải).
+
+## Thiết kế
+Ba khối đếm chạy song song trên dòng bit; khối quyết định so sánh với ngưỡng số nguyên bằng một bộ nhân dùng chung, có kết quả sau 33 chu kỳ clock.
+
+![Sơ đồ khối của rng_test_ip](docs/images/so_do_khoi.png)
+
+Máy trạng thái của `decision_unit`:
+
+![Máy trạng thái](docs/images/fsm.png)
+
+Sơ đồ mạch của `rng_test_top` do Yosys xuất ra:
+
+![Sơ đồ mạch](docs/images/schematic.png)
+
+## Dạng sóng mô phỏng
+Cuối khối 1024 bit: số liệu được chốt và FSM bắt đầu tính.
+
+![Cuối khối](docs/images/w_start.png)
+
+Mười bước nhân, sau đó `result_valid` bật và cả ba bài đạt.
+
+![Khối quyết định](docs/images/w_decide.png)
+
+Nguồn bị kẹt: `rep` đạt 41 thì `rep_fail` và `alarm` bật, dù chưa hết khối nào.
+
+![Phát hiện nguồn kẹt](docs/images/w_rep.png)
+
+Báo động chỉ bật sau 3 khối trượt liên tiếp; một khối đạt sẽ xóa bộ đếm.
+
+![Báo động sau 3 khối](docs/images/w_alarm.png)
+
+## Khả năng phát hiện lỗi
+Tỉ lệ khối bị phát hiện theo mức độ lỗi (n = 1024, α = 0,001, mô phỏng Monte Carlo 5000 khối mỗi điểm).
+
+![Khả năng phát hiện](docs/images/power.png)
 
 ## Chạy với Vivado (mở terminal tại thư mục này)
 ```
